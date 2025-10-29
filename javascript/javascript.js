@@ -20,6 +20,20 @@ const Categorias = Object.freeze({
     COMENTARIO_MULTILINEA: "Comentario multilinea"
 });
 
+const Operadores = Object.freeze({
+    SUMA: "+",
+    RESTA: "-",
+    MULTIPLICACION: "*",
+    DIVISION: "/",
+    POTENCIA: "^",
+    IGUAL: "=",
+    MENOR_QUE: "<",
+    MAYOR_QUE: ">",
+    AND: "&",
+    OR: "|",
+    DOS_PUNTOS: ":"
+});
+
 /**
  * Objetos que hacen parte del dominio de la página
  */
@@ -52,6 +66,104 @@ function agregarFilaTabla(lexema, categoria, posicion){
     columnaLexema.textContent = lexema;
     columnaCategoria.textContent = categoria;
     columnaPosicion.textContent = posicion;
+}
+
+/**
+ * Automata para numeros enteros
+ * @param {*} caracter 
+ * @returns 
+ */
+function automataNumeroEntero(caracter){
+    if( (caracter == 0) || (caracter == 1) || (caracter == 2) || (caracter == 3) 
+        || (caracter == 4) || (caracter == 5) || (caracter == 6) || (caracter == 7) 
+        || (caracter == 8) || (caracter == 9) ){
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Automata para numeros enteros o flotantes
+ * @param {*} posicion 
+ * @param {*} caracter 
+ * @returns 
+ */
+function automataNumeroEnteroFlotante(posicion, caracter){
+    if(caracter === '\n' || caracter === ' '){
+        return false;
+    } else if(automataNumeroEntero(caracter)){
+        return true;
+    } else if(caracter == '.' && automataNumeroEntero(caracterAnterior) && automataNumeroEntero(caracterPosterior)){
+        return true;
+    } else {
+        if(categoriaActual == Categorias.NUMERO_ENTERO || categoriaActual == Categorias.NUMERO_FLOTANTE){
+            agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+            lexema = "";
+            categoriaActual = null;
+            posicionInicial = null;
+        }
+        return false;
+    }
+}
+
+/**
+ * Automata para parentesis de apertura o cierre
+ * @param {*} posicion 
+ * @param {*} caracter 
+ * @returns 
+ */
+function automataParentesis(posicion, caracter){
+    if(caracter == "(" || caracter == ")"){
+        return true;
+    } else {
+        if(categoriaActual == Categorias.PARENTESIS_APERTURA || categoriaActual == Categorias.PARENTESIS_CIERRE){
+            agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+            lexema = "";
+            categoriaActual = null;
+            posicionInicial = null;
+        }
+        return false;
+    }
+}
+
+/**
+ * Automata para llave de apertura o cierre
+ * @param {*} posicion 
+ * @param {*} caracter 
+ * @returns 
+ */
+function automataLlave(posicion, caracter){
+    if((caracter == "{" && caracterPosterior != '-') || (caracterAnterior != '-' && caracter == "}")){
+        return true;
+    } else {
+        if(categoriaActual == Categorias.LLAVE_APERTURA || categoriaActual == Categorias.LLAVE_CIERRE){
+            agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+            lexema = "";
+            categoriaActual = null;
+            posicionInicial = null;
+        }
+        return false;
+    }
+}
+
+/**
+ * Automata para corchete de apertura o cierre
+ * @param {*} posicion 
+ * @param {*} caracter 
+ * @returns 
+ */
+function automataCorchete(posicion, caracter){
+    if(caracter == '[' || caracter == ']'){
+        return true;
+    } else {
+        if(categoriaActual == Categorias.CORCHETE_APERTURA || categoriaActual == Categorias.CORCHETE_CIERRE){
+            agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+            lexema = "";
+            categoriaActual = null;
+            posicionInicial = null;
+        }
+        return false;
+    }
 }
 
 /**
@@ -115,6 +227,99 @@ function asignarCaracterAnteriorPosterior(posicion, texto){
  * @returns 
  */
 function implementarAutomatas(posicion, texto){
+    /**
+     * Implementación de automata para numeros enteros/flotantes
+     */
+    while(automataNumeroEnteroFlotante(posicion, texto.charAt(posicion)) && posicion < texto.length 
+        && !(categoriaActual == Categorias.COMENTARIO_LINEA || categoriaActual == Categorias.COMENTARIO_MULTILINEA || categoriaActual == Categorias.CADENA_CARACTERES)
+    ){
+        if(automataNumeroEntero(texto.charAt(posicion))){
+            categoriaActual = categoriaActual != Categorias.NUMERO_FLOTANTE ? Categorias.NUMERO_ENTERO : Categorias.NUMERO_FLOTANTE;
+            lexema = lexema + texto.charAt(posicion);
+            if(posicionInicial == null)
+                posicionInicial = posicion;
+        } else if(texto.charAt(posicion) == '.' && automataNumeroEntero(caracterAnterior) && automataNumeroEntero(caracterPosterior)){
+            categoriaActual = Categorias.NUMERO_FLOTANTE;
+            lexema = lexema + texto.charAt(posicion);
+            if(posicionInicial == null)
+                posicionInicial = posicion;
+        }
+        posicion++; 
+        asignarCaracterAnteriorPosterior(posicion, texto);
+    }
+    
+    /**
+     * Implementación de automata para paretensis de apertura/cierre
+     */
+    while(automataParentesis(posicion, texto.charAt(posicion)) && posicion < texto.length
+        && !(categoriaActual == Categorias.COMENTARIO_LINEA || categoriaActual == Categorias.COMENTARIO_MULTILINEA || categoriaActual == Categorias.CADENA_CARACTERES)
+    ){
+        categoriaActual = texto.charAt(posicion) == "(" ? Categorias.PARENTESIS_APERTURA : Categorias.PARENTESIS_CIERRE;
+        lexema = lexema + texto.charAt(posicion);
+        if(posicionInicial == null)
+            posicionInicial = posicion;
+        /**
+         * 
+         */
+        agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+        lexema = "";
+        categoriaActual = null;
+        posicionInicial = null;
+        /**
+         * 
+         */
+        posicion++; 
+        asignarCaracterAnteriorPosterior(posicion, texto);
+    }
+
+    /**
+     * Implementación de automata para llaves de apertura/cierre
+     */
+    while(automataLlave(posicion, texto.charAt(posicion)) && posicion < texto.length
+        && !(categoriaActual == Categorias.COMENTARIO_LINEA || categoriaActual == Categorias.COMENTARIO_MULTILINEA || categoriaActual == Categorias.CADENA_CARACTERES)
+    ){
+        categoriaActual = texto.charAt(posicion) == '{' ? Categorias.LLAVE_APERTURA : categoriaActual = Categorias.LLAVE_CIERRE;
+        lexema = lexema + texto.charAt(posicion);
+        if(posicionInicial == null)
+            posicionInicial = posicion;
+        /**
+         * 
+         */
+        agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+        lexema = "";
+        categoriaActual = null;
+        posicionInicial = null;
+        /**
+         * 
+         */
+        posicion++;
+        asignarCaracterAnteriorPosterior(posicion, texto);
+    }
+
+    /**
+     * Implementación de automata para llaves de apertura/cierre
+     */
+    while(automataCorchete(posicion, texto.charAt(posicion)) && posicion < texto.length
+        && !(categoriaActual == Categorias.COMENTARIO_LINEA || categoriaActual == Categorias.COMENTARIO_MULTILINEA || categoriaActual == Categorias.CADENA_CARACTERES)
+    ){
+        categoriaActual = texto.charAt(posicion) == '[' ? Categorias.CORCHETE_APERTURA : categoriaActual = Categorias.CORCHETE_CIERRE;
+        lexema = lexema + texto.charAt(posicion);
+        if(posicionInicial == null)
+            posicionInicial = posicion;
+        /**
+         * 
+         */
+        agregarFilaTabla(lexema, categoriaActual, posicionInicial);
+        lexema = "";
+        categoriaActual = null;
+        posicionInicial = null;
+        /**
+         * 
+         */
+        posicion++;
+        asignarCaracterAnteriorPosterior(posicion, texto);
+    }
+
     /**
      * Implementación de automata para separador
      */
