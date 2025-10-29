@@ -1,0 +1,57 @@
+/* Reset básico */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    height: 100vh;
+    display: grid;
+    place-items: center;
+    background-color: #f3f3f3;
+}
+
+.contain {
+    display: grid;
+    gap: 1rem; 
+    width: 80vw;
+    padding: 1.5rem;
+    background-color: #ffffff;
+    border: 2px solid #000;
+}
+
+.item {
+    padding: 0.8rem;
+    text-align: center;
+}
+
+.tabla-container {
+  max-height: 300px;      /* Altura máxima visible */
+  overflow-y: auto;       /* Scroll vertical si hay muchas filas */
+  overflow-x: auto;       /* Scroll horizontal si hay muchas columnas */
+  border: 1px solid #ccc; /* Opcional, solo para separar visualmente */
+}
+
+textarea {
+    width: 100%;
+    height: 80px;
+    resize: none;
+    padding: 10px;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+table, th, td {
+    border: 1px solid black;
+}
+
+button {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
